@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>電玩店挑戰 - 接星星</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120822;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+<body>
+  <script>
+    let playerX;
+    let score = 0;
+    const TARGET_SCORE = 3;
+    let stars = [];
+    let cleared = false;
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      playerX = width / 2;
+      for (let i = 0; i < 3; i++) {
+        stars.push(createStar());
+      }
+    }
+
+    function createStar() {
+      return {
+        x: random(40, width - 40),
+        y: random(-300, -40),
+        speed: random(3.5, 6.2),
+        size: 28
+      };
+    }
+
+    function draw() {
+      background(22, 10, 42);
+
+      // 移動板子（支援左右方向鍵、A/D、滑鼠或手指拖曳）
+      if (keyIsDown(LEFT_ARROW) || keyIsDown(65)) playerX -= 8;
+      if (keyIsDown(RIGHT_ARROW) || keyIsDown(68)) playerX += 8;
+      if (mouseIsPressed) playerX = lerp(playerX, mouseX, 0.25);
+      playerX = constrain(playerX, 55, width - 55);
+
+      // 繪製接取平台
+      noStroke();
+      fill(255, 102, 196);
+      rectMode(CENTER);
+      rect(playerX, height - 70, 110, 20, 10);
+
+      // 更新並繪製掉落星星
+      for (let s of stars) {
+        s.y += s.speed;
+
+        fill(255, 225, 90);
+        circle(s.x, s.y, s.size);
+
+        // 碰撞判定
+        if (
+          !cleared &&
+          abs(s.x - playerX) < 62 &&
+          abs(s.y - (height - 70)) < 24
+        ) {
+          score++;
+          Object.assign(s, createStar());
+
+          if (score >= TARGET_SCORE) {
+            cleared = true;
+            // 通知外層 3D 小鎮過關並傳回分數
+            setTimeout(() => {
+              window.parent.postMessage({ type: "game-cleared", score }, "*");
+            }, 400);
+          }
+        } else if (s.y > height + 30) {
+          Object.assign(s, createStar());
+        }
+      }
+
+      // 介面文字
+      fill(255);
+      textAlign(LEFT, TOP);
+      textSize(22);
+      text(`得分：${score} / ${TARGET_SCORE}`, 24, 24);
+      textSize(15);
+      fill(220, 195, 245);
+      text("操作：← → 或 A / D（手機可直接觸控拖曳）｜按 ESC 離開", 24, 56);
+
+      if (cleared) {
+        fill(255, 130, 215);
+        textAlign(CENTER, CENTER);
+        textSize(36);
+        text("過關！正在離開電玩店...", width / 2, height / 2);
+      }
+    }
+
+    function keyPressed() {
+      if (keyCode === ESCAPE) {
+        window.parent.postMessage({ type: "game-exit" }, "*");
+      }
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+    }
+  </script>
+</body>
+</html>
